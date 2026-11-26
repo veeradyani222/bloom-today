@@ -46,6 +46,9 @@ function normalizeClientContentTurn(turn) {
   return turn;
 }
 
+const VERTEX_LIVE_MODEL =
+  'projects/836438811130/locations/global/publishers/google/models/gemini-live-2.5-flash';
+
 export class GenAILiveClient extends EventEmitter {
   constructor(options) {
     super();
@@ -53,7 +56,11 @@ export class GenAILiveClient extends EventEmitter {
       hasApiKey: Boolean(options?.apiKey),
       apiKeyLength: options?.apiKey?.length || 0,
     });
-    this.client = new GoogleGenAI(options);
+    // options.vertex = true means apiKey is a Vertex AI express-mode key ("AQ.").
+    // That key only serves gemini-live-2.5-flash, addressed by full resource path.
+    const { vertex, ...sdkOptions } = options || {};
+    this.vertex = Boolean(vertex);
+    this.client = new GoogleGenAI(this.vertex ? { ...sdkOptions, vertexai: true } : sdkOptions);
     this.session = null;
     this.status = 'disconnected';
     this.model = null;
@@ -68,6 +75,10 @@ export class GenAILiveClient extends EventEmitter {
     if (this.status === 'connecting' || this.status === 'connected') {
       log('warn', 'connect-skipped-already-active', { status: this.status });
       return false;
+    }
+
+    if (this.vertex) {
+      model = VERTEX_LIVE_MODEL;
     }
 
     this.status = 'connecting';

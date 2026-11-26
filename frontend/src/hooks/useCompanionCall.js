@@ -76,7 +76,8 @@ export function useCompanionCall({
   userMemories = [],
   token = '',
 }) {
-  const apiKey = import.meta.env.VITE_GEMINI_API_KEY;
+  const vertexKey = import.meta.env.VITE_VERTEX_API_KEY;
+  const apiKey = vertexKey || import.meta.env.VITE_GEMINI_API_KEY;
   const liveModel = normalizeModelName(import.meta.env.VITE_GEMINI_LIVE_MODEL || DEFAULT_MODEL);
 
   /* ── Core state ── */
@@ -633,7 +634,7 @@ export function useCompanionCall({
       await streamerRef.current.resume();
       callDebug('voice-call', 'streamer-resume-after');
 
-      clientRef.current = new GenAILiveClient({ apiKey });
+      clientRef.current = new GenAILiveClient({ apiKey, vertex: Boolean(vertexKey) });
       registerClientListeners(clientRef.current);
       callDebug('voice-call', 'client-ready');
 
