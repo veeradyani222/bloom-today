@@ -61,7 +61,7 @@ function installVertexKeyWebSocket(key) {
   window.WebSocket = new Proxy(NativeWebSocket, {
     construct(target, args) {
       let url = String(args[0]);
-      if (vertexWsKey && url.includes('aiplatform.googleapis.com/ws/') && !url.includes('key=')) {
+      if (vertexWsKey && url.includes('aiplatform.googleapis.com') && url.includes('LlmBidiService') && !url.includes('key=')) {
         url += (url.includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(vertexWsKey);
       }
       return new target(url, ...args.slice(1));
