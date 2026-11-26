@@ -49,6 +49,27 @@ function normalizeClientContentTurn(turn) {
 const VERTEX_LIVE_MODEL =
   'projects/836438811130/locations/global/publishers/google/models/gemini-live-2.5-flash';
 
+// The browser build of @google/genai authenticates Vertex websockets with an
+// HTTP header, which browsers cannot set on a WebSocket ("missing required
+// authentication credential"). Vertex express keys also work as ?key=, so add it
+// to the aiplatform websocket URL.
+let vertexWsKey = null;
+function installVertexKeyWebSocket(key) {
+  vertexWsKey = key;
+  if (typeof window === 'undefined' || window.__vertexKeyWsInstalled) return;
+  const NativeWebSocket = window.WebSocket;
+  window.WebSocket = new Proxy(NativeWebSocket, {
+    construct(target, args) {
+      let url = String(args[0]);
+      if (vertexWsKey && url.includes('aiplatform.googleapis.com/ws/') && !url.includes('key=')) {
+        url += (url.includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(vertexWsKey);
+      }
+      return new target(url, ...args.slice(1));
+    },
+  });
+  window.__vertexKeyWsInstalled = true;
+}
+
 export class GenAILiveClient extends EventEmitter {
   constructor(options) {
     super();
@@ -60,6 +81,7 @@ export class GenAILiveClient extends EventEmitter {
     // That key only serves gemini-live-2.5-flash, addressed by full resource path.
     const { vertex, ...sdkOptions } = options || {};
     this.vertex = Boolean(vertex);
+    if (this.vertex) installVertexKeyWebSocket(sdkOptions.apiKey);
     this.client = new GoogleGenAI(this.vertex ? { ...sdkOptions, vertexai: true } : sdkOptions);
     this.session = null;
     this.status = 'disconnected';
