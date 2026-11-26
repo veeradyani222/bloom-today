@@ -2,7 +2,11 @@ const crypto = require('crypto');
 const { GoogleGenAI } = require('@google/genai');
 const { config } = require('../config');
 
-const ai = new GoogleGenAI({ apiKey: config.geminiApiKey });
+const ai = new GoogleGenAI(
+  config.vertexApiKey
+    ? { vertexai: true, apiKey: config.vertexApiKey }
+    : { apiKey: config.geminiApiKey }
+);
 const sessions = new Map();
 const COMPANION_MODEL = process.env.GEMINI_COMPANION_MODEL || 'gemini-2.5-flash';
 const COMPANION_MODEL_ROTATION = (process.env.GEMINI_COMPANION_MODEL_ROTATION
